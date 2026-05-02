@@ -1,0 +1,49 @@
+# Create an Application instance with Kafka configs
+from quixstreams import Application
+from kraken_api import KrakenAPI, Trade
+from loguru import logger
+
+def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI):
+    app = Application(
+        broker_address=kafka_broker_address,
+    )
+
+    # Define a topic with JSON serialization
+    topic = app.topic(name="trades", value_serializer="json")
+
+    # Create a Producer instance
+    with app.get_producer() as producer:
+
+        while True:
+
+            # 1. Fetch the event from the external API
+            events: list[Trade] = kraken_api.get_trades()
+
+            for event in events:
+
+                # 2. Serialize an event using the defined Topic into message binary
+                # breakpoint()
+                message = topic.serialize(
+                    # key=event["id"],
+                    value=event.to_dict()
+                )
+
+                # 3. Produce a message into the Kafka topic
+                producer.produce(
+                    topic=topic.name,
+                    value=message.value,
+                    # key=message.key
+                )
+
+                logger.info(f'Produced message to topic {topic.name}')
+
+
+if __name__ == "__main__":
+
+    trades_api = KrakenAPI(product_ids=["BTC/EUR"])
+
+    run(
+        kafka_broker_address="127.0.0.1:9092",
+        kafka_topic_name="trades",
+        kraken_api=trades_api,
+    )
