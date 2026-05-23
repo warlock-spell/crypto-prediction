@@ -1,7 +1,8 @@
 # Create an Application instance with Kafka configs
-from kraken_api import KrakenAPI, Trade
 from loguru import logger
 from quixstreams import Application
+
+from trades.kraken_api import KrakenAPI, Trade
 
 
 def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI):
@@ -40,7 +41,7 @@ def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI)
 
 
 if __name__ == "__main__":
-    from config import config
+    from trades.config import config
 
     trades_api = KrakenAPI(config.product_ids)
 

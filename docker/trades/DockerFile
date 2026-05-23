@@ -30,7 +30,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Reset the entrypoint, don't invoke `uv`
 ENTRYPOINT []
 
-CMD ["uv", "run", "/app/services/trades/src/main.py"]
+CMD ["uv", "run", "/app/services/trades/src/trades/main.py"]
 
 # If you want to debug the file system, uncomment the line below
 # This will keep the container running and allow you to exec into it

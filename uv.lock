@@ -257,6 +257,7 @@ dependencies = [
     { name = "loguru" },
     { name = "pydantic" },
     { name = "quixstreams" },
+    { name = "trades" },
     { name = "websocket-client" },
 ]
 
@@ -271,6 +272,7 @@ requires-dist = [
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "quixstreams", specifier = ">=3.23.6" },
+    { name = "trades", editable = "services/trades" },
     { name = "websocket-client", specifier = ">=1.9.0" },
 ]
 

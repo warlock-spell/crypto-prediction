@@ -8,6 +8,7 @@ dependencies = [
     "loguru>=0.7.3",
     "pydantic>=2.12.5",
     "quixstreams>=3.23.6",
+    "trades",
     "websocket-client>=1.9.0",
 ]
 
@@ -15,6 +16,9 @@ dependencies = [
 members = [
     "services/trades",
 ]
+
+[tool.uv.sources]
+trades = { workspace = true }
 
 [dependency-groups]
 dev = [
