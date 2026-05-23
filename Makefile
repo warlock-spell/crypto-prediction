@@ -10,3 +10,6 @@ push:
 deploy: build push
 	kubectl delete -f deployments/dev/trades/trades.yaml --ignore-not-found
 	kubectl apply -f deployments/dev/trades/trades.yaml
+
+lint:
+	ruff check . --fix
