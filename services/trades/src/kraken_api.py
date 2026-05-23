@@ -1,7 +1,8 @@
+import json
+
+from loguru import logger
 from pydantic import BaseModel
 from websocket import create_connection
-import json
-from loguru import logger
 
 
 class Trade(BaseModel):
@@ -18,7 +19,6 @@ class Trade(BaseModel):
 
 
 class KrakenAPI:
-
     URL = "wss://ws.kraken.com/v2"
 
     def __init__(self, product_ids: list[str]):
