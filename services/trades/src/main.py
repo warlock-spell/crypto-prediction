@@ -35,15 +35,18 @@ def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI)
                     # key=message.key
                 )
 
-                logger.info(f'Produced message to topic {topic.name}')
+                # logger.info(f'Produced message to topic {topic.name}')
+                logger.info(f'Trade {event.to_dict()} pushed to kafka topic: {topic.name}')
 
 
 if __name__ == "__main__":
 
-    trades_api = KrakenAPI(product_ids=["BTC/EUR"])
+    from config import config
+
+    trades_api = KrakenAPI(config.product_ids)
 
     run(
-        kafka_broker_address="kafka-e11b-kafka-bootstrap.kafka.svc.cluster.local:9092", # svc_name.namespace.svc.cluster.local:9092
-        kafka_topic_name="trades",
+        kafka_broker_address=config.kafka_broker_address, # svc_name.namespace.svc.cluster.local:9092
+        kafka_topic_name=config.kafka_topic_name,
         kraken_api=trades_api,
     )
