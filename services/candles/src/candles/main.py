@@ -48,6 +48,7 @@ def run(
     kafka_broker_address: str,
     kafka_input_topic: str,
     kafka_output_topic: str,
+    kafka_consumer_group: str,
     # candle parameters
     candle_seconds: int,
     emit_intermediate_candles: bool,
@@ -64,12 +65,17 @@ def run(
         kafka_broker_address (str): Kafka broker address
         kafka_input_topic (str): Kafka input topic name
         kafka_output_topic (str): Kafka output topic name
+        kafka_consumer_group (str): Kafka consumer group name
         candle_sec (int): Candle duration in seconds
 
     Returns:
         None
     """
-    app = Application(broker_address=kafka_broker_address)
+    # increase the partitions first in the input topic, and then have multiple instances/replicas of consumer service grouped under consumer group
+    # to do this, visit trades topic settings in kafka ui, and increase the partition count
+    app = Application(
+        broker_address=kafka_broker_address, consumer_group=kafka_consumer_group
+    )
 
     # input topic
     trades_topic = app.topic(kafka_input_topic, value_deserializer="json")
@@ -147,6 +153,7 @@ if __name__ == "__main__":
         kafka_broker_address=config.kafka_broker_address,
         kafka_input_topic=config.kafka_input_topic,
         kafka_output_topic=config.kafka_output_topic,
+        kafka_consumer_group=config.kafka_consumer_group,
         candle_seconds=config.candle_seconds,
         emit_intermediate_candles=True,
     )
