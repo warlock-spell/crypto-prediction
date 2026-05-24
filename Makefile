@@ -10,16 +10,34 @@ ENV ?= dev
 -include deployments/$(ENV)/.env.local
 export
 
+# Get version from pyproject.toml
+VERSION := $(shell grep -E '^version = ' pyproject.toml | cut -d '"' -f 2)
+
+# Image tagging logic based on environment
+ifeq ($(ENV),prod)
+    IMAGE_REGISTRY ?= ghcr.io/warlock-spell/crypto-prediction-
+    IMAGE_TAG ?= $(VERSION)-beta.$(shell date +%s)
+else
+    IMAGE_REGISTRY ?= 
+    IMAGE_TAG ?= dev
+endif
+
 dev-%:
 	uv run services/$*/src/$*/main.py
 
 build: $(addprefix build-, $(SERVICES))
 build-%:
-	docker build -t $*:dev -f docker/$*/DockerFile .
+	docker build -t $(IMAGE_REGISTRY)$*:$(IMAGE_TAG) -f docker/$*/DockerFile .
 
 push: $(addprefix push-, $(SERVICES))
 push-%:
-	kind load docker-image $*:dev --name crypto-prediction-service
+ifeq ($(ENV),prod)
+	docker push $(IMAGE_REGISTRY)$*:$(IMAGE_TAG)
+else
+	kind load docker-image $(IMAGE_REGISTRY)$*:$(IMAGE_TAG) --name crypto-prediction-service
+endif
+
+build-push: build push
 
 deploy: $(addprefix deploy-, $(SERVICES))
 deploy-%: build-% push-%
