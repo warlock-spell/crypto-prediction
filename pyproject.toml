@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "candles",
     "loguru>=0.7.3",
     "pydantic>=2.12.5",
     "quixstreams>=3.23.6",
@@ -20,6 +21,7 @@ members = [
 
 [tool.uv.sources]
 trades = { workspace = true }
+candles = { workspace = true }
 
 [dependency-groups]
 dev = [
