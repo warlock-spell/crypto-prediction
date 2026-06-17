@@ -1,6 +1,7 @@
 # Create an Application instance with Kafka configs
 from loguru import logger
 from quixstreams import Application
+from quixstreams.models import TopicConfig
 
 from trades.kraken_api import KrakenAPI, Trade
 
@@ -11,7 +12,11 @@ def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI)
     )
 
     # Define a topic with JSON serialization
-    topic = app.topic(name="trades", value_serializer="json")
+    topic = app.topic(
+        name="trades",
+        value_serializer="json",
+        config=TopicConfig(replication_factor=2, num_partitions=2),
+    )
 
     # Create a Producer instance
     with app.get_producer() as producer:

@@ -73,6 +73,7 @@ def run(
     """
     # increase the partitions first in the input topic, and then have multiple instances/replicas of consumer service grouped under consumer group
     # to do this, visit trades topic settings in kafka ui, and increase the partition count
+    # or use quixstreams TopicConfig to do it programetically
     app = Application(
         broker_address=kafka_broker_address, consumer_group=kafka_consumer_group
     )
