@@ -15,8 +15,27 @@ def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI)
     topic = app.topic(
         name="trades",
         value_serializer="json",
-        config=TopicConfig(replication_factor=2, num_partitions=2),
+        # Note: replication_factor must be 1 because our local dev cluster only has 1 Kafka broker.
+        # If set to 2, explicit topic creation fails and Kafka auto-creates it with default settings (1 partition).
+        config=TopicConfig(replication_factor=1, num_partitions=2),
     )
+
+    # We must explicitly create the topic in Kafka before producing.
+    # Why? Quixstreams only auto-creates topics when you start a consumer pipeline using `app.run()`.
+    # Since this service ONLY produces data (using `app.get_producer()`), the topic won't be auto-created
+    # by Quixstreams. If we don't create it here, the Kafka Broker will auto-create it when the first
+    # message arrives, but it will use the broker's default setting of exactly 1 partition.
+    from confluent_kafka.admin import AdminClient, NewTopic
+
+    admin = AdminClient({"bootstrap.servers": kafka_broker_address})
+    try:
+        futures = admin.create_topics(
+            [NewTopic(topic.name, num_partitions=2, replication_factor=1)]
+        )
+        for _topic_name, future in futures.items():
+            future.result()  # This blocks until the topic is created, preventing race conditions
+    except Exception as e:
+        logger.debug(f"Topic creation check: {e}")
 
     # Create a Producer instance
     with app.get_producer() as producer:
