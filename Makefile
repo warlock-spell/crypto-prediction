@@ -1,4 +1,4 @@
-SERVICES := trades candles
+SERVICES := trades candles technical_indicators
 
 # Default environment
 ENV ?= dev
@@ -27,14 +27,16 @@ dev-%:
 
 build: $(addprefix build-, $(SERVICES))
 build-%:
-	docker build -t $(IMAGE_REGISTRY)$*:$(IMAGE_TAG) -f docker/$*/DockerFile .
+	# Note: $(subst _,-,$*) converts underscores to hyphens in image names 
+	# because Kubernetes expects hyphens, while Python modules require underscores.
+	docker build -t $(IMAGE_REGISTRY)$(subst _,-,$*):$(IMAGE_TAG) -f docker/$*/DockerFile .
 
 push: $(addprefix push-, $(SERVICES))
 push-%:
 ifeq ($(ENV),prod)
-	docker push $(IMAGE_REGISTRY)$*:$(IMAGE_TAG)
+	docker push $(IMAGE_REGISTRY)$(subst _,-,$*):$(IMAGE_TAG)
 else
-	kind load docker-image $(IMAGE_REGISTRY)$*:$(IMAGE_TAG) --name crypto-prediction-service
+	kind load docker-image $(IMAGE_REGISTRY)$(subst _,-,$*):$(IMAGE_TAG) --name crypto-prediction-service
 endif
 
 build-push: build push

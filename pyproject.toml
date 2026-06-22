@@ -9,7 +9,7 @@ dependencies = [
     "loguru>=0.7.3",
     "pydantic>=2.12.5",
     "quixstreams>=3.23.6",
-    "ta-lib>=0.6.8",
+    "technical-indicators",
     "trades",
     "websocket-client>=1.9.0",
 ]
@@ -24,6 +24,7 @@ members = [
 [tool.uv.sources]
 trades = { workspace = true }
 candles = { workspace = true }
+technical-indicators = { workspace = true }
 
 [dependency-groups]
 dev = [
