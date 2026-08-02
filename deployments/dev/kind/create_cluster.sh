@@ -22,7 +22,12 @@ echo "Installing kafka..."
 chmod +x ./install_kafka.sh
 ./install_kafka.sh
 
-# 5. Install Kafka UI
+# 6. Install Kafka UI
 echo "Installing kafka UI..."
 chmod +x ./install_kafka_ui.sh
 ./install_kafka_ui.sh
+
+# 7. Install RisingWave
+echo "Installing RisingWave..."
+chmod 755 ./install_risingwave.sh
+./install_risingwave.sh
