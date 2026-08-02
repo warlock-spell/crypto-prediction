@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     kafka_consumer_group: str
     candle_seconds: int
 
-    max_candles_in_state: int = 10
+    max_candles_in_state: int = 70
 
 
 config = Settings()

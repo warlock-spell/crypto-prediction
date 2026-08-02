@@ -26,7 +26,7 @@ spec:
           value: kafka-e11b-kafka-bootstrap.kafka.svc.cluster.local:9092
         - name: KAFKA_INPUT_TOPIC
           value: "candles"
-        - name: KAFKA_OUTUT_TOPIC
+        - name: KAFKA_OUTPUT_TOPIC
           value: "technical_indicators"
         - name: KAFKA_CONSUMER_GROUP
           value: "technical_indicators_consumer_group"

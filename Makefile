@@ -49,6 +49,20 @@ deploy-%: build-% push-%
 create-cluster:
 	cd deployments/$(ENV)/kind && chmod +x create_cluster.sh && ./create_cluster.sh
 
+# Create the RisingWave tables declared in services/*/query.sql.
+# Safe to re-run: the DDL uses IF NOT EXISTS, so existing tables keep their data.
+# Must run after `deploy`, because RisingWave will not create a Kafka-backed table
+# until the topic exists, and the topics are created lazily by the services.
+risingwave-setup:
+	chmod +x deployments/$(ENV)/risingwave/apply_sql.sh
+	./deployments/$(ENV)/risingwave/apply_sql.sh
+
+# Row count for a RisingWave table, to confirm data is landing.
+# Defaults to technical_indicators; override with `make risingwave-count TABLE=candles`.
+risingwave-count:
+	chmod +x deployments/$(ENV)/risingwave/count_rows.sh
+	./deployments/$(ENV)/risingwave/count_rows.sh $(TABLE)
+
 clean-services: $(addprefix clean-service-, $(SERVICES))
 clean-service-%:
 	-kubectl delete -f deployments/$(ENV)/$*/$*.yaml --ignore-not-found
@@ -59,7 +73,7 @@ clean-cluster:
 
 clean: clean-services clean-cluster
 
-rebuild-all: clean create-cluster deploy
+rebuild-all: clean create-cluster deploy risingwave-setup
 
 lint:
 	ruff check . --fix
