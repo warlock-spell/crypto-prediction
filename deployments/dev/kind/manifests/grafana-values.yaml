@@ -8,6 +8,21 @@
 #
 replicas: 1
 
+# Both of these exist because persistence is enabled below, on a ReadWriteOnce PVC.
+#
+# The chart defaults to RollingUpdate, which deadlocks on re-install: the new pod
+# cannot mount the volume until the old pod lets go, and the old pod is not removed
+# until the new one is ready. Recreate tears the old one down first.
+deploymentStrategy:
+  type: Recreate
+
+# initChownData runs `chown -R 472:472 /var/lib/grafana` with capabilities dropped to
+# just CHOWN. With no DAC_OVERRIDE it cannot touch the png/csv/pdf directories Grafana
+# already created as uid 472, so it crash-loops on every upgrade once the volume has
+# been written to. securityContext.fsGroup already handles ownership here.
+initChownData:
+  enabled: false
+
 env:
   GF_DATE_FORMATS_USE_BROWSER_LOCALE: true
   GF_EXPLORE_ENABLED: true
@@ -55,6 +70,35 @@ datasources:
       - { name: Alertmanager, orgId: 1 }
       - { name: Loki, orgId: 1 }
       - { name: Prometheus, orgId: 1 }
+
+    # RisingWave speaks the Postgres wire protocol, so Grafana's stock postgres
+    # driver talks to it directly - no plugin needed.
+    #
+    # Provisioned from this file rather than clicked together in the UI, so the
+    # connection survives `make clean` and is reviewable in git. `editable: false`
+    # keeps the UI from drifting away from what is committed here.
+    datasources:
+      - name: RisingWave
+        uid: risingwave
+        type: postgres
+        access: proxy
+        url: risingwave.risingwave.svc.cluster.local:4567
+        database: dev
+        # RisingWave's default `root` user has no password.
+        user: root
+        secureJsonData:
+          password: ""
+        isDefault: true
+        editable: false
+        jsonData:
+          # RisingWave serves plain TCP on 4567; without this the handshake fails.
+          sslmode: disable
+          # It reports itself as PostgreSQL 13.x.
+          postgresVersion: 1300
+          timescaledb: false
+          maxOpenConns: 5
+          maxIdleConns: 2
+          connMaxLifetime: 14400
 
 dashboards:
   default:

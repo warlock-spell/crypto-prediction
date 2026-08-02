@@ -63,6 +63,19 @@ risingwave-count:
 	chmod +x deployments/$(ENV)/risingwave/count_rows.sh
 	./deployments/$(ENV)/risingwave/count_rows.sh $(TABLE)
 
+# Re-apply the Grafana chart, including the RisingWave datasource provisioned in
+# kind/manifests/grafana-values.yaml. create-cluster already installs Grafana, so this
+# is for pushing datasource edits without rebuilding the whole cluster.
+grafana-setup:
+	chmod +x deployments/$(ENV)/kind/install_grafana.sh
+	./deployments/$(ENV)/kind/install_grafana.sh
+
+# Grafana is ClusterIP-only. Runs in the foreground (Ctrl-C to stop) so there is no
+# stale background port-forward to track down later.
+grafana-forward:
+	@echo "Grafana -> http://localhost:3000 (credentials in deployments/$(ENV)/kind/manifests/grafana-values.yaml)"
+	kubectl -n monitoring port-forward svc/grafana 3000:80
+
 clean-services: $(addprefix clean-service-, $(SERVICES))
 clean-service-%:
 	-kubectl delete -f deployments/$(ENV)/$*/$*.yaml --ignore-not-found

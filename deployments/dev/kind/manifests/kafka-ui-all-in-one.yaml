@@ -77,7 +77,11 @@ spec:
           - name: KAFKA_CLUSTERS_0_NAME
             value: kafka-e11b
 
-          image: provectuslabs/kafka-ui:latest
+          # Pinned by digest, for the same reason the chart versions in the install
+          # scripts are pinned: `latest` means a rebuild can silently land on a
+          # different build than the one this was tested with. This digest is what
+          # `latest` resolved to when it was verified working.
+          image: provectuslabs/kafka-ui@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818
 
           livenessProbe:
             failureThreshold: 3
