@@ -36,3 +36,8 @@ chmod 755 ./install_risingwave.sh
 echo "Installing Grafana..."
 chmod +x ./install_grafana.sh
 ./install_grafana.sh
+
+# 9. Install Grafana dashboards
+echo "Installing Grafana dashboards..."
+chmod +x ./install_dashboards.sh
+./install_dashboards.sh

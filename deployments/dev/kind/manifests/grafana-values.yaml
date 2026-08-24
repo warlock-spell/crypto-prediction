@@ -91,6 +91,13 @@ datasources:
         isDefault: true
         editable: false
         jsonData:
+          # Grafana moved the database name for SQL datasources from the top-level
+          # `database` key into jsonData. The backend still honours the old one - the
+          # health check passes and /api/ds/query returns rows without this - but the
+          # frontend reads jsonData.database, and with it empty it refuses to dispatch
+          # any query, so panels sit at "No data" with no request ever reaching Grafana.
+          # Both are set: the top-level for the backend, this one for the browser.
+          database: dev
           # RisingWave serves plain TCP on 4567; without this the handshake fails.
           sslmode: disable
           # It reports itself as PostgreSQL 13.x.

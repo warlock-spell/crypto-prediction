@@ -70,6 +70,12 @@ grafana-setup:
 	chmod +x deployments/$(ENV)/kind/install_grafana.sh
 	./deployments/$(ENV)/kind/install_grafana.sh
 
+# Push the dashboards in kind/dashboards into Grafana. Picked up from labelled
+# ConfigMaps by the sidecar, so this needs no helm upgrade and does not restart the pod.
+grafana-dashboards:
+	chmod +x deployments/$(ENV)/kind/install_dashboards.sh
+	./deployments/$(ENV)/kind/install_dashboards.sh
+
 # Escape hatch. Grafana is reachable at localhost:3000 without this, via the NodePort
 # mapped in kind/kind-with-portmapping.yaml. Use this only when that mapping is not in
 # place - an older cluster, or a port collision that made you override the nodePort.

@@ -1,0 +1,136 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "OHLC candles from the technical_indicators table in RisingWave.",
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "candlestick",
+      "title": "$pair OHLC",
+      "description": "Candles are built from the open/high/low/close columns; the x-axis uses the `time` column the query derives from window_start_ms.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "risingwave"
+      },
+      "gridPos": {
+        "h": 20,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "candles",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "colors": {
+          "up": "green",
+          "down": "red",
+          "flat": "gray"
+        },
+        "fields": {
+          "open": "open",
+          "high": "high",
+          "low": "low",
+          "close": "close"
+        },
+        "includeAllFields": false,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "risingwave"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select to_timestamp(window_start_ms / 1000) as time, open, high, low, close, pair, window_start_ms, window_end_ms from public.technical_indicators where $__unixEpochFilter(window_start_ms / 1000) and pair = '$pair' order by time"
+        }
+      ]
+    }
+  ],
+  "preload": false,
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "crypto",
+    "risingwave"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "pair",
+        "label": "Pair",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "risingwave"
+        },
+        "definition": "select distinct pair from public.technical_indicators order by pair",
+        "query": "select distinct pair from public.technical_indicators order by pair",
+        "refresh": 1,
+        "sort": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "BTC/USD",
+          "value": "BTC/USD"
+        },
+        "options": []
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "technical_indicators",
+  "uid": "technical-indicators",
+  "version": 1,
+  "weekStart": ""
+}
