@@ -9,10 +9,14 @@ metadata:
     app.kubernetes.io/service: kafka-ui
   namespace: kafka
 spec:
-  type: ClusterIP
+  # NodePort so kind's extraPortMappings expose this on localhost:8182, instead of it
+  # depending on a hand-typed `kubectl port-forward` that lives only in shell history.
+  # 31380 must stay in sync with kind/kind-with-portmapping.yaml.
+  type: NodePort
   ports:
     - port: 8080
       targetPort: 8080
+      nodePort: 31380
       protocol: TCP
       name: http
   selector:

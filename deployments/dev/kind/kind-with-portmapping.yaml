@@ -54,3 +54,18 @@ nodes:
     - containerPort: 31236
       hostPort: 31236
       listenAddress: "127.0.0.1"
+
+    # Grafana, exposed as a NodePort by kind/manifests/grafana-values.yaml. Mapped here
+    # rather than reached with `kubectl port-forward` so it stays up across pod
+    # restarts - Grafana uses deploymentStrategy Recreate, so every `make grafana-setup`
+    # would otherwise silently kill a forward.
+    - containerPort: 31300
+      hostPort: 3000
+      listenAddress: "127.0.0.1"
+      protocol: TCP
+
+    # kafka-ui, NodePort'd in kind/manifests/kafka-ui-all-in-one.yaml. Same reasoning.
+    - containerPort: 31380
+      hostPort: 8182
+      listenAddress: "127.0.0.1"
+      protocol: TCP

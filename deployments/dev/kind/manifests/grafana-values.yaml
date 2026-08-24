@@ -123,6 +123,13 @@ sidecar:
     searchNamespace: ALL
     labelValue: ""
 
+# NodePort rather than ClusterIP so kind's extraPortMappings can hand this straight to
+# localhost:3000. 31300 must stay in sync with kind-with-portmapping.yaml; kind cannot
+# add mappings to a running cluster, so changing it means `make rebuild-all`.
+service:
+  type: NodePort
+  nodePort: 31300
+
 serviceMonitor:
   enabled: false
 
