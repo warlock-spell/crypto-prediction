@@ -5,6 +5,7 @@ metadata:
   # Note: Hyphens are used here instead of underscores because 
   # Kubernetes resource names must be valid DNS subdomains.
   name: technical-indicators
+  namespace: crypto-prediction
   labels:
     app: technical-indicators
 spec:

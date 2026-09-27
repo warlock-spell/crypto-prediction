@@ -1,69 +1,91 @@
-# Create an Application instance with Kafka configs
+from confluent_kafka.admin import AdminClient, NewTopic
 from loguru import logger
 from quixstreams import Application
 from quixstreams.models import TopicConfig
 
-from trades.kraken_api import KrakenAPI, Trade
+from trades.kraken_rest_api import KrakenRestAPI
+from trades.kraken_websocket_api import KrakenWebsocketAPI
+from trades.trade import Trade
+from trades.trades_api import TradesAPI
+
+# Replication must be 1: the local dev cluster has a single Kafka broker.
+NUM_PARTITIONS = 2
+REPLICATION_FACTOR = 1
 
 
-def run(kafka_broker_address: str, kafka_topic_name: str, kraken_api: KrakenAPI):
-    app = Application(
-        broker_address=kafka_broker_address,
-    )
+def create_topic_if_missing(kafka_broker_address: str, topic_name: str) -> None:
+    """Create the topic explicitly so it gets NUM_PARTITIONS.
 
-    # Define a topic with JSON serialization
-    topic = app.topic(
-        name="trades",
-        value_serializer="json",
-        # Note: replication_factor must be 1 because our local dev cluster only has 1 Kafka broker.
-        # If set to 2, explicit topic creation fails and Kafka auto-creates it with default settings (1 partition).
-        config=TopicConfig(replication_factor=1, num_partitions=2),
-    )
-
-    # We must explicitly create the topic in Kafka before producing.
-    # Why? Quixstreams only auto-creates topics when you start a consumer pipeline using `app.run()`.
-    # Since this service ONLY produces data (using `app.get_producer()`), the topic won't be auto-created
-    # by Quixstreams. If we don't create it here, the Kafka Broker will auto-create it when the first
-    # message arrives, but it will use the broker's default setting of exactly 1 partition.
-    from confluent_kafka.admin import AdminClient, NewTopic
-
+    Quixstreams only auto-creates topics for a consumer pipeline (`app.run()`). This
+    service only produces, so without this the broker would auto-create the topic on
+    the first message, with its default of a single partition.
+    """
     admin = AdminClient({"bootstrap.servers": kafka_broker_address})
-    try:
-        futures = admin.create_topics(
-            [NewTopic(topic.name, num_partitions=2, replication_factor=1)]
-        )
-        for _topic_name, future in futures.items():
-            future.result()  # This blocks until the topic is created, preventing race conditions
-    except Exception as e:
-        logger.debug(f"Topic creation check: {e}")
+    futures = admin.create_topics(
+        [
+            NewTopic(
+                topic_name,
+                num_partitions=NUM_PARTITIONS,
+                replication_factor=REPLICATION_FACTOR,
+            )
+        ]
+    )
+    for _topic, future in futures.items():
+        try:
+            future.result()  # Block until created, so producing cannot race it.
+        except Exception as e:
+            logger.debug(f"Topic creation check for {topic_name}: {e}")
 
-    # Create a Producer instance
+
+def run(
+    kafka_broker_address: str, kafka_topic_name: str, trades_api: TradesAPI
+) -> None:
+    app = Application(broker_address=kafka_broker_address)
+
+    topic = app.topic(
+        name=kafka_topic_name,
+        value_serializer="json",
+        config=TopicConfig(
+            replication_factor=REPLICATION_FACTOR, num_partitions=NUM_PARTITIONS
+        ),
+    )
+    create_topic_if_missing(kafka_broker_address, topic.name)
+
+    # Leaving the `with` block flushes the producer, so a finished backfill does not
+    # exit with its last batch still sitting in the client buffer.
     with app.get_producer() as producer:
-        while True:
-            # 1. Fetch the event from the external API
-            events: list[Trade] = kraken_api.get_trades()
+        while not trades_api.is_done():
+            trades: list[Trade] = trades_api.get_trades()
 
-            for event in events:
-                # 2. Serialize an event using the defined Topic into message binary
-                # breakpoint()
-                message = topic.serialize(key=event.product_id, value=event.to_dict())
-
-                # 3. Produce a message into the Kafka topic
+            for trade in trades:
+                # Keyed by pair, so each pair's trades stay ordered within one partition.
+                message = topic.serialize(key=trade.product_id, value=trade.to_dict())
                 producer.produce(topic=topic.name, value=message.value, key=message.key)
 
-                # logger.info(f'Produced message to topic {topic.name}')
-                logger.info(
-                    f"Trade {event.to_dict()} pushed to kafka topic: {topic.name}"
-                )
+            if trades:
+                logger.info(f"Pushed {len(trades)} trades to kafka topic: {topic.name}")
+
+    logger.info(f"Trade source is done. Exiting after flushing to {topic.name}.")
 
 
 if __name__ == "__main__":
     from trades.config import config
 
-    trades_api = KrakenAPI(config.product_ids)
+    if config.live_or_historical == "historical":
+        logger.info(
+            f"Historical mode: backfilling {config.product_ids} via the Kraken REST API"
+        )
+        trades_api: TradesAPI = KrakenRestAPI(
+            product_ids=config.product_ids, last_n_days=config.last_n_days
+        )
+    else:
+        logger.info(
+            f"Live mode: streaming {config.product_ids} via the Kraken websocket API"
+        )
+        trades_api = KrakenWebsocketAPI(product_ids=config.product_ids)
 
     run(
-        kafka_broker_address=config.kafka_broker_address,  # svc_name.namespace.svc.cluster.local:9092
+        kafka_broker_address=config.kafka_broker_address,
         kafka_topic_name=config.kafka_topic_name,
-        kraken_api=trades_api,
+        trades_api=trades_api,
     )

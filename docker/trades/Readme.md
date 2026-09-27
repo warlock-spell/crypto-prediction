@@ -12,7 +12,7 @@
 - Check all running clusters `kind get clusters`
 - Load the build image (use Make build first to build it) `kind load docker-image <service_docker_image_name>:<version> --name <cluster_name>`
 - Once local deployment is done `kubectl get deployments -A`
-- Post deployment if you would like to get in the deployment, `kubectl exec -it -n default <name_of_pod> -- /bin/bash`
+- Post deployment if you would like to get in the deployment, `kubectl exec -it -n crypto-prediction <name_of_pod> -- /bin/bash`
 - Debug tip: if container keeps crashing post deploying, use `CMD ["/bin/bash", "-c", "sleep 99999"]`
 - Post deployment, inside k9s pods view, press `l` to see the pod logs. (you can use `:pods` to get to the pods view)
 

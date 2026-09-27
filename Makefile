@@ -1,5 +1,10 @@
 SERVICES := trades candles technical_indicators
 
+# One-off Jobs. Deployed like services, but never built: they have no Dockerfile of their
+# own and reuse a service image with different env. Each needs a manifest at
+# deployments/$(ENV)/<name>/<name>.yaml, the same layout the services use.
+JOBS := backfill_technical_indicators
+
 # Default environment
 ENV ?= dev
 
@@ -10,41 +15,33 @@ ENV ?= dev
 -include deployments/$(ENV)/.env.local
 export
 
-# Get version from pyproject.toml
-VERSION := $(shell grep -E '^version = ' pyproject.toml | cut -d '"' -f 2)
-
-# Image tagging logic based on environment
-ifeq ($(ENV),prod)
-    IMAGE_REGISTRY ?= ghcr.io/warlock-spell/crypto-prediction-
-    IMAGE_TAG ?= $(VERSION)-beta.$(shell date +%s)
-else
-    IMAGE_REGISTRY ?= 
-    IMAGE_TAG ?= dev
-endif
+# Note: image names, tags and the registry are defined in scripts/build-and-push-image.sh,
+# the single place that builds images. They are deliberately not duplicated here.
 
 dev-%:
 	uv run services/$*/src/$*/main.py
 
-build: $(addprefix build-, $(SERVICES))
-build-%:
-	# Note: $(subst _,-,$*) converts underscores to hyphens in image names 
-	# because Kubernetes expects hyphens, while Python modules require underscores.
-	docker build -t $(IMAGE_REGISTRY)$(subst _,-,$*):$(IMAGE_TAG) -f docker/$*/DockerFile .
+# Image name/tagging, the kind cluster name and the registry all live in the script now,
+# so `make` and a direct `./scripts/...` run cannot drift apart. ENV is passed through on
+# every call; it defaults to dev at the top of this file.
+build-push: $(addprefix build-push-, $(SERVICES))
+build-push-%:
+	chmod +x scripts/build-and-push-image.sh
+	./scripts/build-and-push-image.sh $* $(ENV)
 
-push: $(addprefix push-, $(SERVICES))
-push-%:
-ifeq ($(ENV),prod)
-	docker push $(IMAGE_REGISTRY)$(subst _,-,$*):$(IMAGE_TAG)
-else
-	kind load docker-image $(IMAGE_REGISTRY)$(subst _,-,$*):$(IMAGE_TAG) --name crypto-prediction-service
-endif
+# Deploys every service. Each one is built and loaded first, so `make deploy` always
+# ships the current working tree rather than whatever image the cluster already had.
+deploy: $(addprefix deploy-, $(SERVICES)) $(addprefix deploy-job-, $(JOBS))
+deploy-%: build-push-%
+	chmod +x scripts/deploy.sh
+	./scripts/deploy.sh $* $(ENV)
 
-build-push: build push
-
-deploy: $(addprefix deploy-, $(SERVICES))
-deploy-%: build-% push-%
-	kubectl delete -f deployments/$(ENV)/$*/$*.yaml --ignore-not-found
-	kubectl apply -f deployments/$(ENV)/$*/$*.yaml
+# Jobs skip the build step. The trades image is the one they run, and deploy.sh deletes
+# before applying, so re-running restarts a finished Job rather than failing on its
+# immutable pod template.
+deploy-job-%: build-push-trades
+	chmod +x scripts/deploy.sh
+	./scripts/deploy.sh $* $(ENV)
 
 create-cluster:
 	cd deployments/$(ENV)/kind && chmod +x create_cluster.sh && ./create_cluster.sh
@@ -84,7 +81,7 @@ grafana-forward:
 	@echo "Grafana -> http://localhost:3000 (credentials in deployments/$(ENV)/kind/manifests/grafana-values.yaml)"
 	kubectl -n monitoring port-forward svc/grafana 3000:80
 
-clean-services: $(addprefix clean-service-, $(SERVICES))
+clean-services: $(addprefix clean-service-, $(SERVICES) $(JOBS))
 clean-service-%:
 	-kubectl delete -f deployments/$(ENV)/$*/$*.yaml --ignore-not-found
 

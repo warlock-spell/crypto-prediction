@@ -1,24 +1,12 @@
 import json
 
 from loguru import logger
-from pydantic import BaseModel
 from websocket import create_connection
 
-
-class Trade(BaseModel):
-    product_id: str
-    price: float
-    quantity: float
-    timestamp: str
-
-    def to_dict(self) -> dict:
-        # NOTE: `BaseModel.model_dump` is a method; it must be called.
-        # `mode="json"` ensures any non-JSON-native types (e.g. datetime)
-        # are converted to JSON-serializable representations.
-        return self.model_dump(mode="json")
+from trades.trade import Trade
 
 
-class KrakenAPI:
+class KrakenWebsocketAPI:
     URL = "wss://ws.kraken.com/v2"
 
     def __init__(self, product_ids: list[str]):
@@ -27,6 +15,7 @@ class KrakenAPI:
         self._ws_client = create_connection(self.URL)
 
         self._subscribe(product_ids)
+        self._is_done = False
 
     def get_trades(self) -> list[Trade]:
         """
@@ -55,7 +44,7 @@ class KrakenAPI:
             return []
 
         trades = [
-            Trade(
+            Trade.from_kraken_websocket_api_response(
                 product_id=trade["symbol"],
                 price=trade["price"],
                 quantity=trade["qty"],
@@ -87,3 +76,6 @@ class KrakenAPI:
             # to discard first two messages post subscription, confirmation msgs
             _ = self._ws_client.recv()
             _ = self._ws_client.recv()
+
+    def is_done(self) -> bool:
+        return self._is_done
