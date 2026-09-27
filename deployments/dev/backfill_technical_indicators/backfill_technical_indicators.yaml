@@ -1,4 +1,26 @@
 ---
+# Settings shared by all three pods in this file. Kept here so the broker address and
+# candle size are stated once: they must agree across the chain, and three inline copies
+# is three chances to change one and miss the others.
+#
+# Per-pod values (input/output topics, consumer group) stay inline below, because those
+# are exactly what differs between them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backfill-technical-indicators
+  namespace: crypto-prediction
+  labels:
+    app: backfill-technical-indicators
+data:
+  KAFKA_BROKER_ADDRESS: "kafka-e11b-kafka-bootstrap.kafka.svc.cluster.local:9092"
+  CANDLE_SECONDS: "60"
+  # TEMPORARY: 1 day while testing the pipeline end to end. Raise back to 30 once a
+  # full run has been verified. Only the backfill Job reads this; the other two pods
+  # ignore it, since pydantic-settings drops env vars it has no field for.
+  LAST_N_DAYS: "1"
+
+---
 # One-off backfill of the last LAST_N_DAYS of trades, for every pair in the service's
 # product_ids, into its own topic. Deployed by `make deploy`, alongside the services.
 #
@@ -26,12 +48,94 @@ spec:
       - name: trades-historical
         image: trades:dev
         imagePullPolicy: Never # Use the local image
+        envFrom:
+        - configMapRef:
+            name: backfill-technical-indicators
         env:
-        - name: KAFKA_BROKER_ADDRESS
-          value: kafka-e11b-kafka-bootstrap.kafka.svc.cluster.local:9092
         - name: KAFKA_TOPIC_NAME
           value: "trades_historical"
         - name: LIVE_OR_HISTORICAL
           value: "historical"
-        - name: LAST_N_DAYS
-          value: "30"
+
+---
+# Historical counterpart of the candles Deployment: same image, reading the backfilled
+# trades instead of the live ones.
+#
+# One replica, unlike the live candles which runs 2. The backfill produces months of
+# trades in minutes, and windowed aggregation splits across replicas by partition, so a
+# single consumer keeps the ordering simple while the burst drains.
+#
+# Its own consumer group, so it tracks offsets separately from the live pipeline and
+# cannot make the live one skip messages.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: candles-historical
+  namespace: crypto-prediction
+  labels:
+    app: candles-historical
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: candles-historical
+  template:
+    metadata:
+      labels:
+        app: candles-historical
+    spec:
+      containers:
+      - name: candles-historical
+        image: candles:dev
+        imagePullPolicy: Never # Use the local image
+        envFrom:
+        - configMapRef:
+            name: backfill-technical-indicators
+        env:
+        - name: KAFKA_INPUT_TOPIC
+          value: "trades_historical"
+        - name: KAFKA_OUTPUT_TOPIC
+          value: "candles_historical"
+        - name: KAFKA_CONSUMER_GROUP
+          value: "candles_historical_consumer_group"
+
+---
+# Historical counterpart of the technical-indicators Deployment. Reads the backfilled
+# candles, but writes to the SAME output topic as the live service, so historical and
+# live indicators land in one RisingWave table and the dashboard needs no second source.
+#
+# Its own consumer group, for the same reason as candles-historical above.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  # Note: Hyphens are used here instead of underscores because
+  # Kubernetes resource names must be valid DNS subdomains.
+  name: technical-indicators-historical
+  namespace: crypto-prediction
+  labels:
+    app: technical-indicators-historical
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: technical-indicators-historical
+  template:
+    metadata:
+      labels:
+        app: technical-indicators-historical
+    spec:
+      containers:
+      - name: technical-indicators-historical
+        image: technical-indicators:dev
+        imagePullPolicy: Never # Use the local image
+        envFrom:
+        - configMapRef:
+            name: backfill-technical-indicators
+        env:
+        - name: KAFKA_INPUT_TOPIC
+          value: "candles_historical"
+        # Same output topic as the live service, on purpose.
+        - name: KAFKA_OUTPUT_TOPIC
+          value: "technical_indicators"
+        - name: KAFKA_CONSUMER_GROUP
+          value: "technical_indicators_historical_consumer_group"

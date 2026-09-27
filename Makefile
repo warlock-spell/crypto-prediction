@@ -36,10 +36,11 @@ deploy-%: build-push-%
 	chmod +x scripts/deploy.sh
 	./scripts/deploy.sh $* $(ENV)
 
-# Jobs skip the build step. The trades image is the one they run, and deploy.sh deletes
-# before applying, so re-running restarts a finished Job rather than failing on its
-# immutable pod template.
-deploy-job-%: build-push-trades
+# Jobs have no image of their own: they reuse the service images with different env, and
+# one manifest may reference several, so every service image is built first. deploy.sh
+# deletes before applying, so re-running restarts a finished Job rather than failing on
+# its immutable pod template.
+deploy-job-%: build-push
 	chmod +x scripts/deploy.sh
 	./scripts/deploy.sh $* $(ENV)
 

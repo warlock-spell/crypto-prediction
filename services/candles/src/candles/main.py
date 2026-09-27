@@ -1,5 +1,22 @@
+from typing import Any
+
 from loguru import logger
 from quixstreams import Application
+from quixstreams.models import TimestampType
+
+
+def custom_ts_extractor(
+    value: Any,
+    headers: list[tuple[str, bytes]] | None,
+    timestamp: float,
+    timestamp_type: TimestampType,
+) -> int:
+    """
+    Specifying a custom timestamp extractor to use the timestamp from the message payload
+    instead of kafka timestamp. In absence of this, msg arrival time is used as default
+    timestamp, but in case of backfilling it breaks the logic.
+    """
+    return value["timestamp_ms"]  # must be milli seconds as per documentation
 
 
 def init_candle(trade: dict) -> dict:
@@ -79,7 +96,11 @@ def run(
     )
 
     # input topic
-    trades_topic = app.topic(kafka_input_topic, value_deserializer="json")
+    trades_topic = app.topic(
+        kafka_input_topic,
+        value_deserializer="json",
+        timestamp_extractor=custom_ts_extractor,
+    )
     # output topic
     candles_topic = app.topic(kafka_output_topic, value_serializer="json")
 
