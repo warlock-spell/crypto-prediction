@@ -41,3 +41,8 @@ chmod +x ./install_grafana.sh
 echo "Installing Grafana dashboards..."
 chmod +x ./install_dashboards.sh
 ./install_dashboards.sh
+
+# 10. Install MLflow (after RisingWave, whose Postgres and MinIO it uses)
+echo "Installing MLflow..."
+chmod +x ./install_mlflow.sh
+./install_mlflow.sh

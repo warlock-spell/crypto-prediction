@@ -82,6 +82,22 @@ grafana-forward:
 	@echo "Grafana -> http://localhost:3000 (credentials in deployments/$(ENV)/kind/manifests/grafana-values.yaml)"
 	kubectl -n monitoring port-forward svc/grafana 3000:80
 
+# Re-apply MLflow: its MinIO user, its databases, and the chart. create-cluster already
+# runs this, so it is for pushing changes to kind/manifests/mlflow-values.yaml.
+mlflow-setup:
+	chmod +x deployments/$(ENV)/kind/install_mlflow.sh
+	./deployments/$(ENV)/kind/install_mlflow.sh
+
+# The login for http://localhost:8889, read from the cluster.
+mlflow-credentials:
+	chmod +x deployments/$(ENV)/mlflow/credentials.sh
+	./deployments/$(ENV)/mlflow/credentials.sh
+
+# Train, log, register and reload a tiny model: checks tracking, registry and artifacts.
+mlflow-test:
+	chmod +x deployments/$(ENV)/mlflow/log_example_model.sh
+	./deployments/$(ENV)/mlflow/log_example_model.sh
+
 clean-services: $(addprefix clean-service-, $(SERVICES) $(JOBS))
 clean-service-%:
 	-kubectl delete -f deployments/$(ENV)/$*/$*.yaml --ignore-not-found

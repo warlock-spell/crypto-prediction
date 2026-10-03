@@ -69,3 +69,9 @@ nodes:
       hostPort: 8182
       listenAddress: "127.0.0.1"
       protocol: TCP
+
+    # MLflow tracking server, NodePort'd in kind/manifests/mlflow-values.yaml. Same reasoning.
+    - containerPort: 31889
+      hostPort: 8889
+      listenAddress: "127.0.0.1"
+      protocol: TCP

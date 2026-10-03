@@ -15,9 +15,9 @@ metadata:
 data:
   KAFKA_BROKER_ADDRESS: "kafka-e11b-kafka-bootstrap.kafka.svc.cluster.local:9092"
   CANDLE_SECONDS: "60"
-  # TEMPORARY: 1 day while testing the pipeline end to end. Raise back to 30 once a
-  # full run has been verified. Only the backfill Job reads this; the other two pods
-  # ignore it, since pydantic-settings drops env vars it has no field for.
+  # 1 day keeps a full rebuild quick; raise it (30 is the service default) for real
+  # history. Only the backfill Job reads this; the other two pods ignore it, since
+  # pydantic-settings drops env vars it has no field for.
   LAST_N_DAYS: "1"
 
 ---
