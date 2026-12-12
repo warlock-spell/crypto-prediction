@@ -86,6 +86,7 @@ def train(
     candle_seconds: int,
     prediction_horizon_seconds: int,
     train_test_split_ratio: float,
+    features: list[str],
     n_rows_for_data_profiling: int | None = None,
     eda_report_html_path: str | None = "./eda_report.html",
 ):
@@ -115,6 +116,13 @@ def train(
     with mlflow.start_run():
         logger.info("Starting MLflow run...")
 
+        mlflow.log_param("features", features)
+        mlflow.log_param("crypto_pair", crypto_pair)
+        mlflow.log_param("candle_seconds", candle_seconds)
+        mlflow.log_param("prediction_horizon_seconds", prediction_horizon_seconds)
+        mlflow.log_param("train_test_split_ratio", train_test_split_ratio)
+        mlflow.log_param("days_in_past_to_train", days_in_past_to_train)
+
         # Step 1: Load technical indicators data from Rising Wave
         ts_data = load_ts_data_from_risingwave(
             host=risingwave_host,
@@ -131,6 +139,10 @@ def train(
         ts_data["target"] = ts_data["close"].shift(
             -prediction_horizon_seconds // candle_seconds
         )
+
+        # keep only the features
+        ts_data = ts_data[features + ["target"]]
+
         # drop the rows for which target is NaN - e.g. last 5 rows for 300s prediction horizon with 60s candles
         ts_data = ts_data.dropna(subset=["target"])
 
@@ -168,7 +180,6 @@ def train(
         y_train = train_data["target"]
         X_test = test_data.drop(columns=["target"])
         y_test = test_data["target"]
-        mlflow.log_param("features", list(X_train.columns))
         mlflow.log_param("X_train_shape", X_train.shape)
         mlflow.log_param("X_test_shape", X_test.shape)
         mlflow.log_param("y_train_shape", y_train.shape)
@@ -186,6 +197,21 @@ def train(
         mlflow.log_metric("test_mae_baseline", test_mae_baseline)
         logger.info(f"Test MAE of baseline model: {test_mae_baseline}")
 
+        # Step 8: Train a set of N models to get a sense of what model will work best for this use case
+        # lazypredict uses default hyperparameter for each model
+        from predictor.models import generate_lazypredict_model_table
+
+        models_scores = generate_lazypredict_model_table(
+            X_train, X_test, y_train, y_test
+        )
+        # reset the index so that the model names are logged as a column not as index
+        models_scores.reset_index(inplace=True)
+        mlflow.log_table(
+            models_scores, "models_scores_with_default_hyperparameters.json"
+        )
+        logger.info("Trained N models")
+        logger.info(f"Models scores:\n{models_scores.to_string()}")
+
 
 if __name__ == "__main__":
     train(
@@ -200,6 +226,30 @@ if __name__ == "__main__":
         candle_seconds=60,
         prediction_horizon_seconds=300,
         train_test_split_ratio=0.8,
-        n_rows_for_data_profiling=100,
+        n_rows_for_data_profiling=1,
         eda_report_html_path="./eda_report.html",
+        features=[
+            "open",
+            "high",
+            "low",
+            "close",
+            "window_start_ms",
+            "volume",
+            "sma_7",
+            "sma_14",
+            "sma_21",
+            "sma_60",
+            "rsi_7",
+            "rsi_14",
+            "rsi_21",
+            "rsi_60",
+            "macd_7",
+            "macdsignal_7",
+            "macdhist_7",
+            "obv",
+            "ema_7",
+            "ema_14",
+            "ema_21",
+            "ema_60",
+        ],
     )

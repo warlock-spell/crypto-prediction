@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "great-expectations>=1.23.2",
+    "lazypredict>=0.4.0",
     "mlflow>=3.17.0",
     "psycopg2-binary>=2.9.13",
     "risingwave-py>=0.0.2",

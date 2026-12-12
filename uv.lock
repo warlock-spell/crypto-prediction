@@ -1399,6 +1399,23 @@ wheels = [
 ]
 
 [[package]]
+name = "lazypredict"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "joblib" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/27/6f/4e64ff47117c2a667896fb13cc9f9769e45faeb0e8a1073076dc946ae8ea/lazypredict-0.4.0.tar.gz", hash = "sha256:b64ac2bffd027f5bb80b0fc57924a8c9ac1c8f5ae6970d534a016852bc46e024", size = 149457, upload-time = "2026-10-31T01:38:24.915Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/33/0c/f707da8e6aaa605405f6e6723087c3399cb2635461868bcfec9eecd1120b/lazypredict-0.4.0-py3-none-any.whl", hash = "sha256:afd2a694e5d7acfb054e7cbf6f62ad87399391d9c8db54b39ee416d5a189249b", size = 88191, upload-time = "2026-10-31T01:38:23.525Z" },
+]
+
+[[package]]
 name = "llvmlite"
 version = "0.45.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2198,6 +2215,7 @@ version = "0.1.0"
 source = { editable = "services/predictor" }
 dependencies = [
     { name = "great-expectations" },
+    { name = "lazypredict" },
     { name = "mlflow" },
     { name = "psycopg2-binary" },
     { name = "risingwave-py" },
@@ -2209,6 +2227,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "great-expectations", specifier = ">=1.23.2" },
+    { name = "lazypredict", specifier = ">=0.4.0" },
     { name = "mlflow", specifier = ">=3.17.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.13" },
     { name = "risingwave-py", specifier = ">=0.0.2" },
