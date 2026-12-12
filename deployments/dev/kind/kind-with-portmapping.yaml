@@ -75,3 +75,10 @@ nodes:
       hostPort: 8889
       listenAddress: "127.0.0.1"
       protocol: TCP
+
+    # RisingWave's SQL frontend, NodePort'd in kind/manifests/risingwave-values.yaml, so
+    # host-side code can query it at localhost:4567. Same reasoning.
+    - containerPort: 31567
+      hostPort: 4567
+      listenAddress: "127.0.0.1"
+      protocol: TCP

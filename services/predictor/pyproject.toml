@@ -7,7 +7,15 @@ authors = [
     { name = "Daksh Gaur", email = "83418141+warlock-spell@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "great-expectations>=1.23.2",
+    "mlflow>=3.17.0",
+    "psycopg2-binary>=2.9.13",
+    "risingwave-py>=0.0.2",
+    "scikit-learn>=1.9.1",
+    "setuptools<82",
+    "ydata-profiling>=4.18.4",
+]
 
 [build-system]
 requires = ["uv_build>=0.10.6,<0.11.0"]

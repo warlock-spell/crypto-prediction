@@ -11,6 +11,14 @@ tags:
   postgresql: true
   minio: true
 
+# NodePort rather than ClusterIP so kind's extraPortMappings expose the SQL frontend on
+# localhost:4567, for anything running on the host (the predictor's training, psql) with
+# no port-forward to keep alive. 31567 must stay in sync with kind/kind-with-portmapping.yaml.
+service:
+  type: NodePort
+  port: 4567
+  nodePort: 31567
+
 metaStore:
   postgresql:
     enabled: true

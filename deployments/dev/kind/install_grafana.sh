@@ -26,5 +26,4 @@ helm upgrade --install --create-namespace --wait grafana grafana-community/grafa
     --values "${MANIFEST_DIR}/grafana-values.yaml"
 
 echo
-echo "Grafana installed. It is ClusterIP-only, so reach it with:"
-echo "    make grafana-forward    # http://localhost:3000"
+echo "Grafana installed -> http://localhost:3000 (credentials in manifests/grafana-values.yaml)"

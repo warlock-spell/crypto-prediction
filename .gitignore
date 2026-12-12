@@ -50,5 +50,7 @@ coverage.xml
 !**/sample.env
 !.env.sample
 !**/.env.sample
+!.env.*.sample
+!**/.env.*.sample
 !.env.example
 !**/.env.example
